@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ПЕРЕКУП PRO — Симулятор маркетплейса и авторынка</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ СТАТУСА -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32">
+            <rect x="2" y="2" width="32" height="32" rx="9" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+            <path d="M8 23 L14 17 L19 20 L28 11" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <polygon points="29,10 23,11 28,16" fill="#34d399"/>
+          </svg>
+        </div>
+        <div class="brand-info">
+          <span class="brand-title">ПЕРЕКУП PRO</span>
+          <span id="seasonBadge" class="season-pill">Сезон: Весна (Спрос на мото +25%)</span>
+        </div>
+      </div>
+
+      <div class="topbar-stats">
+        <div class="stat-chip balance-chip" id="balanceChip">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="3"/>
+            <circle cx="12" cy="12" r="2.5"/>
+          </svg>
+          <span id="balanceValue">5 000 ₽</span>
+        </div>
+
+        <div class="stat-chip level-chip" title="Уровень перекупа">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15 8.5 22 9.3 17 14 18.4 21 12 17.6 5.6 21 7 14 2 9.3 9 8.5 12 2"/>
+          </svg>
+          <span>Ур. <strong id="levelValue">1</strong></span>
+          <div class="mini-xp-bar"><div id="xpBarFill" class="mini-xp-fill"></div></div>
+        </div>
+
+        <div class="stat-chip rep-chip" title="Репутация на площадке">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span id="repValue">50</span>
+        </div>
+
+        <button id="soundToggleBtn" class="icon-btn" type="button" title="Звуковые эффекты">
+          <svg id="soundIconOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ИНФОРМАЦИОННАЯ СТРОКА (АРЕНДА, КОНТРАКТ, ТАЙМЕР РЫНКА) -->
+    <div class="subbar">
+      <div class="subbar-item">
+        <span class="subbar-label">До завоза на Авито:</span>
+        <strong id="marketTimerValue" class="timer-badge">05:00</strong>
+      </div>
+      <div class="subbar-item">
+        <span class="subbar-label">Аренда бокса:</span>
+        <strong id="rentTimerValue">03:00</strong>
+        <span id="rentCostLabel" class="muted-text">(350 ₽)</span>
+      </div>
+      <div class="subbar-item contract-pill" id="activeContractBanner">
+        <span class="subbar-label">Контракт:</span>
+        <span id="contractText">Загрузка задания...</span>
+      </div>
+    </div>
+
+    <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ -->
+    <main class="main-content">
+      <!-- ВКЛАДКА 1: МАРКЕТПЛЕЙС (АВИТО) -->
+      <section id="tab-market" class="tab-view active">
+        <div class="market-toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="marketSearchInput" type="text" placeholder="Поиск по объявлениям (iPhone, Kugoo, Kayo, ВАЗ...)" />
+          </div>
+
+          <div class="market-controls">
+            <select id="marketSortSelect" class="styled-select">
+              <option value="new">Сначала свежие</option>
+              <option value="cheap">Дешевле</option>
+              <option value="expensive">Дороже</option>
+              <option value="benefit">Выгоднее рынка</option>
+            </select>
+            <button id="forceRefreshMarketBtn" class="btn btn-secondary btn-sm" type="button">
+              Обновить (250 ₽)
+            </button>
+          </div>
+        </div>
+
+        <!-- ФИЛЬТРЫ КАТЕГОРИЙ -->
+        <div class="category-chips" id="marketCategoryChips">
+          <button class="chip active" data-cat="all" type="button">Все лоты</button>
+          <button class="chip" data-cat="phone" type="button">Смартфоны</button>
+          <button class="chip" data-cat="tablet" type="button">Планшеты и ПК</button>
+          <button class="chip" data-cat="scooter" type="button">Электросамокаты</button>
+          <button class="chip" data-cat="console" type="button">Приставки</button>
+          <button class="chip" data-cat="moto" type="button">Питбайки и Мото</button>
+          <button class="chip" data-cat="car" type="button">Автомобили</button>
+        </div>
+
+        <!-- СЕТКА ОБЪЯВЛЕНИЙ -->
+        <div id="marketListingsGrid" class="listings-grid"></div>
+      </section>
+
+      <!-- ВКЛАДКА 2: ГАРАЖ / МОЙКА / МАСТЕРСКАЯ -->
+      <section id="tab-garage" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h2>Гараж и Мастерская</h2>
+            <p class="section-sub">Слоты хранения: <strong id="garageSlotsCount">0 / 2</strong> • Запчастей на складе: <strong id="sparePartsCount">0</strong></p>
+          </div>
+          <div class="garage-actions-bar">
+            <button id="openServiceOrdersBtn" class="btn btn-outline btn-sm" type="button">
+              Заказы с улицы (Подработка)
+            </button>
+          </div>
+        </div>
+
+        <!-- СПИСОК ТОВАРОВ В ГАРАЖЕ -->
+        <div id="garageItemsGrid" class="garage-grid"></div>
+
+        <!-- ПАНЕЛЬ ЗАКАЗОВ НА РЕМОНТ ЧУЖОЙ ТЕХНИКИ -->
+        <div id="serviceOrdersPanel" class="card-panel hidden">
+          <div class="panel-head">
+            <h3>Сервисный центр: заказы клиентов</h3>
+            <button id="closeServiceOrdersBtn" class="btn btn-ghost btn-sm" type="button">Скрыть</button>
+          </div>
+          <p class="muted-text">Выполняй мойку и мелкий ремонт чужой техники, если не хватает оборотных средств.</p>
+          <div id="serviceOrdersList" class="service-orders-list"></div>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 3: УЛУЧШЕНИЯ И НАВЫКИ -->
+      <section id="tab-upgrades" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h2>Улучшения, Инструменты и Навыки</h2>
+            <p class="section-sub">Прокачивай оборудование для выявления брака, расширяй бокс и повышай маржу</p>
+          </div>
+        </div>
+        <div id="upgradesGrid" class="upgrades-grid"></div>
+      </section>
+
+      <!-- ВКЛАДКА 4: КОНТЕЙНЕРЫ И АУКЦИОНЫ КОНФИСКАТА -->
+      <section id="tab-containers" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h2>Закрытые Контейнеры и Конфискат</h2>
+            <p class="section-sub">Покупка вслепую: внутри может быть редкий оригинал или убитый хлам</p>
+          </div>
+        </div>
+
+        <div id="containersGrid" class="containers-grid"></div>
+
+        <div class="section-header mt-24">
+          <div>
+            <h2>Аукцион конфиската</h2>
+            <p class="section-sub">Перебивай ставки конкурентов до окончания таймера торгов</p>
+          </div>
+          <span id="auctionTimerBadge" class="timer-badge">01:30</span>
+        </div>
+        <div id="auctionBox" class="card-panel"></div>
+      </section>
+
+      <!-- ВКЛАДКА 5: БАНК, ЛОМБАРД И ПРОФИЛЬ -->
+      <section id="tab-profile" class="tab-view">
+        <div class="profile-layout">
+          <!-- БАНК И КРЕДИТЫ -->
+          <div class="card-panel">
+            <div class="panel-head">
+              <h3>Банк и Микрозаймы</h3>
+              <span class="badge badge-info">Кредитный рейтинг: <strong id="creditScoreValue">650</strong></span>
+            </div>
+            <p class="muted-text">Если ушёл в минус или не хватает на горящий лот — возьми займ. Следи за таймером возврата!</p>
+            <div id="activeLoanBox" class="active-loan-box hidden"></div>
+            <div id="loanOffersList" class="loan-offers-list"></div>
+          </div>
+
+          <!-- ЛИЧНАЯ КОЛЛЕКЦИЯ / АВТОПАРК -->
+          <div class="card-panel">
+            <div class="panel-head">
+              <h3>Личная коллекция перекупа</h3>
+              <span class="badge badge-emerald">Бонус репутации: +<span id="collectionRepBonus">0</span></span>
+            </div>
+            <p class="muted-text">Оставляй лучшие восстановленные вещи себе, чтобы повысить статус и снизить расходы на поездки.</p>
+            <div id="personalCollectionGrid" class="collection-grid"></div>
+          </div>
+
+          <!-- СТАТИСТИКА И ДОСТИЖЕНИЯ -->
+          <div class="card-panel">
+            <h3>Статистика и Звание</h3>
+            <div class="rank-banner">
+              <span>Текущий статус:</span>
+              <strong id="playerRankTitle">Новичок с Авито</strong>
+            </div>
+            <div id="statsSummaryGrid" class="stats-summary-grid"></div>
+            <h4 class="mt-16">Достижения</h4>
+            <div id="achievementsList" class="achievements-list"></div>
+            <div class="mt-16">
+              <button id="resetSaveBtn" class="btn btn-danger btn-sm" type="button">Сбросить прогресс игры</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- НИЖНЯЯ НАВИГАЦИЯ (5 ВКЛАДОК) -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="market" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span>Авито</span>
+      </button>
+
+      <button class="nav-btn" data-tab="garage" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+        <span>Гараж</span>
+        <span id="garageNavBadge" class="nav-badge hidden">0</span>
+      </button>
+
+      <button class="nav-btn" data-tab="upgrades" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+        <span>Улучшения</span>
+      </button>
+
+      <button class="nav-btn" data-tab="containers" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+          <line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
+        <span>Боксы</span>
+      </button>
+
+      <button class="nav-btn" data-tab="profile" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>Банк и Я</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО 1: КАРТОЧКА ТОВАРА КАК НА АВИТО -->
+  <div id="listingModal" class="modal-overlay hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <button id="closeListingModalBtn" class="btn btn-ghost btn-sm" type="button">
+          ← Назад к ленте
+        </button>
+        <span id="listingTimeBadge" class="muted-text">Опубликовано 2 мин. назад</span>
+      </div>
+
+      <div id="listingModalBody" class="listing-detail-body"></div>
+
+      <div class="listing-sticky-actions">
+        <button id="listingWriteBtn" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Написать</span>
+        </button>
+        <button id="listingCallBtn" class="btn btn-emerald" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          <span>Позвонить</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО 2: НЕСКИПАЕМЫЙ ДИАЛОГ / ЧАТ / ЗВОНОК / ТОРГ -->
+  <div id="dialogueModal" class="modal-overlay hidden">
+    <div class="modal-card modal-dialogue">
+      <div class="modal-header">
+        <div class="dialogue-person-info">
+          <div id="dialogueAvatar" class="avatar-circle"></div>
+          <div>
+            <strong id="dialoguePersonName">Продавец</strong>
+            <span id="dialoguePersonSub" class="muted-text">В сети • Рейтинг 4.8</span>
+          </div>
+        </div>
+        <div id="patienceContainer" class="patience-box">
+          <span class="patience-label">Терпение</span>
+          <div class="patience-bar"><div id="patienceFill" class="patience-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="dialogueChatLog" class="dialogue-chat-log"></div>
+
+      <!-- ИНДИКАТОР БЛОКИРОВКИ СКИПА -->
+      <div id="dialogueTypingStatus" class="typing-status">
+        <span class="typing-dots">Собеседник говорит...</span>
+        <span id="dialogueLockTimer" class="lock-timer">2.5с</span>
+      </div>
+
+      <!-- ВАРИАНТЫ ОТВЕТОВ (РАЗБЛОКИРУЮТСЯ ПОСЛЕ ПЕЧАТИ ТЕКСТА) -->
+      <div id="dialogueChoices" class="dialogue-choices"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО 3: МАСТЕРСКАЯ / МОЙКА / ПРОДАЖА ЛОТА -->
+  <div id="workshopModal" class="modal-overlay hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="workshopTitle">Мастерская и предпродажка</h3>
+        <button id="closeWorkshopModalBtn" class="btn btn-ghost btn-sm" type="button">Закрыть</button>
+      </div>
+      <div id="workshopBody" class="workshop-body"></div>
+    </div>
+  </div>
+
+  <!-- КОНТЕЙНЕР ВСПЛЫВАЮЩИХ УВЕДОМЛЕНИЙ -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ПОДКЛЮЧЕНИЕ ОСТАЛЬНЫХ 4 ФАЙЛОВ ИГРЫ -->
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.Game && typeof window.Game.init === "function") {
+        window.Game.init();
+      }
+    });
+  </script>
+</body>
+</html>
